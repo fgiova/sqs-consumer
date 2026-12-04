@@ -1,30 +1,10 @@
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import "../helpers/localtest";
 import { setTimeout } from "node:timers/promises";
-import { Signer } from "@fgiova/aws-signature";
-import { type Message, MiniSQSClient } from "@fgiova/mini-sqs-client";
-import { before, teardown, test } from "tap";
-import { getAbortSignal, SQSConsumer } from "../../src/index";
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import { sqsPurge } from "../helpers/sqsMessage";
+import type { Message } from "@fgiova/mini-sqs-client";
+import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
+import { test } from "tap";
+import { getAbortSignal, SQSConsumer } from "../../src/index.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue-context";
-let signer: Signer;
-let client: MiniSQSClient;
-before(() => {
-	signer = new Signer();
-	client = new MiniSQSClient(
-		"eu-central-1",
-		process.env.LOCALSTACK_ENDPOINT,
-		undefined,
-		signer,
-	);
-});
-teardown(async () => {
-	await signer.destroy();
-});
 
 test("getAbortSignal", { only: true }, async (t) => {
 	await t.test("returns undefined outside handler context", async (t) => {
@@ -32,10 +12,11 @@ test("getAbortSignal", { only: true }, async (t) => {
 	});
 
 	await t.test("returns AbortSignal inside handler context", async (t) => {
+		const sqs = new FakeSQSClient();
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
-		await client.sendMessage(queueARN, messageToSend);
+		await sqs.sendMessage(queueARN, messageToSend);
 
 		const signalState = new Promise<{
 			isSignal: boolean;
@@ -51,17 +32,13 @@ test("getAbortSignal", { only: true }, async (t) => {
 					});
 					return { success: true };
 				},
-				clientOptions: {
-					endpoint: process.env.LOCALSTACK_ENDPOINT,
-					signer,
-				},
+				clientOptions: { sqsClient: sqs },
 				consumerOptions: {
 					waitTimeSeconds: 1,
 				},
 			});
 			t.teardown(async () => {
-				await consumer.stop();
-				await sqsPurge(queueARN);
+				await consumer.stop(true, { abort: true });
 			});
 		});
 
@@ -71,10 +48,11 @@ test("getAbortSignal", { only: true }, async (t) => {
 	});
 
 	await t.test("signal aborts on handler timeout", async (t) => {
+		const sqs = new FakeSQSClient();
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
-		await client.sendMessage(queueARN, messageToSend);
+		await sqs.sendMessage(queueARN, messageToSend);
 
 		const abortReason = new Promise<unknown>((resolve) => {
 			const consumer = new SQSConsumer({
@@ -83,24 +61,20 @@ test("getAbortSignal", { only: true }, async (t) => {
 					const signal = getAbortSignal();
 					await setTimeout(3_000);
 					// biome-ignore lint/style/noNonNullAssertion: ReceiptHandle must be present here
-					await client.deleteMessage(queueARN, message.ReceiptHandle!);
+					await sqs.deleteMessage(queueARN, message.ReceiptHandle!);
 					resolve(signal?.reason);
 					return { success: true };
 				},
 				handlerOptions: {
 					executionTimeout: 500,
 				},
-				clientOptions: {
-					endpoint: process.env.LOCALSTACK_ENDPOINT,
-					signer,
-				},
+				clientOptions: { sqsClient: sqs },
 				consumerOptions: {
 					waitTimeSeconds: 1,
 				},
 			});
 			t.teardown(async () => {
-				await consumer.stop();
-				await sqsPurge(queueARN);
+				await consumer.stop(true, { abort: true });
 			});
 		});
 

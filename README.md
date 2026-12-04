@@ -71,7 +71,7 @@ const consumer = new SQSConsumer({
 ### ClientOptions
 | Option           | Type                   | Default | Description                                                                                               |
 |------------------|------------------------|---------|-----------------------------------------------------------------------------------------------------------|
-| sqsClient        | MiniSQSClient          |         | The MiniSQSClient client to be used. If not provided, a new client will be created using the queueARN.    |
+| sqsClient        | SQSClientLike          |         | The SQS client to be used (a MiniSQSClient or a FakeSQSClient). If not provided, a new client will be created using the queueARN. |
 | endpoint         | string                 |         | The endpoint to be used for the client. If not provided, the endpoint will be inferred from the queueARN. |
 | undiciOptions    | Pool.Options           |         | The options for the undici client.                                                                        |
 | signer           | Signer / SignerOptions |         | The signer to be used for signing requests. If not provided, a new singleton signer will be created.      |
@@ -141,9 +141,30 @@ consumer.addHook("onMaxReceiveCountExceeded", async (message, count) => {
 ```typescript
 SQSConsumer(options: SQSConsumerOptions)
 SQSConsumer.start(): Promise<void>
-SQSConsumer.stop(destroyConsumer = false): Promise<void>
+SQSConsumer.stop(destroyConsumer = false, { abort = false } = {}): Promise<void>
 SQSConsumer.addHook<H extends HookName>(hookName: H, value: HookCallback<H>): this
 getAbortSignal(): AbortSignal | undefined
+```
+
+`stop()` waits for the pending long poll (up to `waitTimeSeconds`) and for the in-flight handlers.
+With `{ abort: true }` it cancels the pending long poll and returns right away.
+SQS keeps an aborted long poll open on its side, though: messages that arrive meanwhile are delivered to it and stay hidden for `visibilityTimeout`.
+Use `abort` in tests, or when a fast shutdown matters more than that delay.
+
+## Testing
+Inject a `FakeSQSClient` from `@fgiova/mini-sqs-client/testing` to test a consumer without SQS or LocalStack:
+
+```typescript
+import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
+
+const sqs = new FakeSQSClient();
+const consumer = new SQSConsumer({ queueARN, handler, clientOptions: { sqsClient: sqs } });
+
+await sqs.sendMessage(queueARN, { MessageBody: "hello" });
+await sqs.waitUntilDrained(queueARN);
+sqs.assertDeleted(queueARN, 1);
+
+await consumer.stop(true, { abort: true });
 ```
 
 ## License
