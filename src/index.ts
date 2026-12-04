@@ -1,6 +1,10 @@
 import { setTimeout as setTimeoutAsync } from "node:timers/promises";
 import type { Signer, SignerOptions } from "@fgiova/aws-signature";
-import { type Message, MiniSQSClient } from "@fgiova/mini-sqs-client";
+import {
+	type Message,
+	MiniSQSClient,
+	type SQSClientLike,
+} from "@fgiova/mini-sqs-client";
 // @ts-expect-error
 import { Unpromise } from "@watchable/unpromise";
 // @ts-expect-error
@@ -21,7 +25,7 @@ type HandlerOptions = {
 };
 
 type ClientOptions = {
-	sqsClient?: MiniSQSClient;
+	sqsClient?: SQSClientLike;
 	endpoint?: string;
 	undiciOptions?: Pool.Options;
 	signer?: Signer | SignerOptions;
@@ -64,11 +68,13 @@ export class SQSConsumer {
 		Omit<ConsumerOptions, "errorDelayBackoff" | "maxReceiveCount">
 	> &
 		Pick<ConsumerOptions, "errorDelayBackoff" | "maxReceiveCount">;
-	private readonly sqsClient: MiniSQSClient;
+	private readonly sqsClient: SQSClientLike;
 	private readonly hooks: Hooks;
 	private readonly messageHandler: (message: Message) => Promise<unknown>;
 	private running: boolean = false;
 	private pollLoop: Promise<void> | null = null;
+	private receiveAbort: AbortController | null = null;
+	private backoffAbort: AbortController | null = null;
 	private destroyed: boolean = false;
 	private readonly logger: Logger;
 
@@ -312,6 +318,7 @@ export class SQSConsumer {
 						MessageAttributeNames: this.consumerOptions.messageAttributeNames,
 						AttributeNames: this.consumerOptions.attributeNames,
 					},
+					{ signal: this.receiveAbort?.signal },
 				);
 				const messages = await this.hooks.runHook(
 					"onPoll",
@@ -358,7 +365,9 @@ export class SQSConsumer {
 				await this.hooks.runHook("onSQSError", e as Error);
 				await setTimeoutAsync(
 					Math.min(1000 * 2 ** consecutiveErrors++, 30_000),
-				);
+					undefined,
+					{ signal: this.backoffAbort?.signal },
+				).catch(() => {});
 			}
 		}
 	}
@@ -369,6 +378,8 @@ export class SQSConsumer {
 			if (this.pollLoop) throw new Error("Consumer is stopping");
 			if (this.destroyed) throw new Error("Consumer is destroyed");
 			this.running = true;
+			this.receiveAbort = new AbortController();
+			this.backoffAbort = new AbortController();
 			this.pollLoop = this.pollMessages().finally(() => {
 				this.pollLoop = null;
 			});
@@ -377,10 +388,13 @@ export class SQSConsumer {
 		}
 	}
 
-	public async stop(destroy = false) {
+	public async stop(destroy = false, { abort = false } = {}) {
 		try {
 			if (!this.running) throw new Error("Consumer is not running");
 			this.running = false;
+			this.backoffAbort?.abort();
+			// SQS keeps an aborted long poll open server-side: messages it picks up stay hidden for VisibilityTimeout
+			if (abort) this.receiveAbort?.abort();
 			await this.pollLoop;
 			if (destroy) {
 				await this.sqsClient.destroy(this.clientOptions.destroySigner);

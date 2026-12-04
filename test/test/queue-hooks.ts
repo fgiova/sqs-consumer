@@ -1,50 +1,30 @@
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import "../helpers/localtest";
 import { setTimeout } from "node:timers/promises";
-import { SignerSingleton } from "@fgiova/aws-signature";
-import { type Message, MiniSQSClient } from "@fgiova/mini-sqs-client";
-import { teardown, test } from "tap";
+import type { Message } from "@fgiova/mini-sqs-client";
+import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
+import { test } from "tap";
 import { SQSConsumer } from "../../src";
 import type { HookName } from "../../src/hooks";
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import { sqsPurge } from "../helpers/sqsMessage";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue-hooks";
 
-teardown(async () => {
-	await SignerSingleton.getSigner().destroy();
-});
-
-async function teardownConsumer(consumer: SQSConsumer) {
-	await consumer.stop();
-	await sqsPurge(queueARN);
-}
-
 test("sqs-consumer hooks", { only: true }, async (t) => {
 	t.beforeEach(async (t) => {
-		const client = new MiniSQSClient(
-			"eu-central-1",
-			process.env.LOCALSTACK_ENDPOINT,
-			undefined,
-		);
 		t.context = {
-			client,
+			sqs: new FakeSQSClient(),
 		};
 	});
 	t.afterEach(async (t) => {
-		await t.context.client.destroy(false);
+		await t.context.sqs.destroy();
 	});
 
 	t.test("onPoll hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -58,12 +38,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagesPromise = new Promise<Message[]>((resolve) => {
 			consumer.addHook("onPoll", async (messages: Message[]) => {
@@ -80,13 +58,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onMessage hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -100,12 +78,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onMessage", async (message: Message) => {
@@ -121,13 +97,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onHandlerSuccess hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -141,12 +117,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onHandlerSuccess", async (message: Message) => {
@@ -162,13 +136,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onHandlerTimeout hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -183,12 +157,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onHandlerTimeout", async (message: Message) => {
@@ -204,13 +176,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onHandlerError hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -224,12 +196,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<{ message: Message; error: Error }>(
 			(resolve) => {
@@ -254,13 +224,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onError hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -274,12 +244,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		consumer.addHook("onMessage", async () => {
 			throw new Error("test");
@@ -311,13 +279,13 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onSuccess hook", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -331,12 +299,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onHandlerSuccess", async (message: Message) => {
@@ -352,6 +318,7 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onStart hook", async (t) => {
+		const { sqs } = t.context;
 		const consumer = new SQSConsumer({
 			queueARN,
 			handler: async () => {
@@ -364,9 +331,7 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 
 		const startPromise = new Promise<boolean>((resolve) => {
@@ -375,7 +340,7 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			});
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		await consumer.start();
 		await t.resolves(startPromise);
@@ -383,6 +348,7 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 	});
 
 	t.test("onStop hook", async (t) => {
+		const { sqs } = t.context;
 		const consumer = new SQSConsumer({
 			queueARN,
 			handler: async () => {
@@ -395,9 +361,7 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 
 		const stopPromise = new Promise<boolean>((resolve) => {
@@ -406,20 +370,19 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			});
 		});
 		await consumer.start();
-		await consumer.stop();
-		await sqsPurge(queueARN);
+		await consumer.stop(false, { abort: true });
 		await t.resolves(stopPromise);
 		t.equal(await stopPromise, true);
 	});
 
 	t.test("onSuccess hook (boolean return)", async (t) => {
-		const { client } = t.context;
+		const { sqs } = t.context;
 
 		const messageToSend = {
 			MessageBody: "Hello World!",
 		};
 
-		const messageSent = await client.sendMessage(queueARN, messageToSend);
+		const messageSent = await sqs.sendMessage(queueARN, messageToSend);
 
 		const consumer = new SQSConsumer({
 			queueARN,
@@ -433,12 +396,10 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 			consumerOptions: {
 				waitTimeSeconds: 1,
 			},
-			clientOptions: {
-				endpoint: process.env.LOCALSTACK_ENDPOINT,
-			},
+			clientOptions: { sqsClient: sqs },
 		});
 		t.teardown(async () => {
-			await teardownConsumer(consumer);
+			await consumer.stop(false, { abort: true });
 		});
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onSuccess", async (message: Message) => {
