@@ -1,19 +1,17 @@
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import "../helpers/localtest";
+import "../helpers/localtest.ts";
 import { setTimeout } from "node:timers/promises";
 import { Signer } from "@fgiova/aws-signature";
 import type { Message } from "@fgiova/mini-sqs-client";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
-import { before, teardown, test } from "tap";
-import { SQSConsumer } from "../../src/index";
+import tap, { before, test } from "tap";
+import { SQSConsumer } from "../../src/index.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue-errors";
 let signer: Signer;
 before(() => {
 	signer = new Signer();
 });
-teardown(async () => {
+tap.teardown(async () => {
 	await signer.destroy();
 });
 

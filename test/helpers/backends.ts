@@ -1,8 +1,6 @@
 import { MiniSQSClient, type SQSClientLike } from "@fgiova/mini-sqs-client";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import { sqsPurge } from "./sqsMessage";
+import { sqsPurge } from "./sqsMessage.ts";
 
 export type Backend = {
 	name: "fake" | "localstack";

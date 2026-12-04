@@ -2,7 +2,7 @@ import { setTimeout } from "node:timers/promises";
 import type { Message } from "@fgiova/mini-sqs-client";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
 import { test } from "tap";
-import { getAbortSignal, SQSConsumer } from "../../src/index";
+import { getAbortSignal, SQSConsumer } from "../../src/index.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue-context";
 
@@ -57,9 +57,11 @@ test("getAbortSignal", { only: true }, async (t) => {
 		const abortReason = new Promise<unknown>((resolve) => {
 			const consumer = new SQSConsumer({
 				queueARN,
-				handler: async () => {
+				handler: async (message: Message) => {
 					const signal = getAbortSignal();
 					await setTimeout(3_000);
+					// biome-ignore lint/style/noNonNullAssertion: ReceiptHandle must be present here
+					await sqs.deleteMessage(queueARN, message.ReceiptHandle!);
 					resolve(signal?.reason);
 					return { success: true };
 				},

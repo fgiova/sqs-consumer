@@ -2,8 +2,8 @@ import { setTimeout } from "node:timers/promises";
 import type { Message } from "@fgiova/mini-sqs-client";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
 import { test } from "tap";
-import { SQSConsumer } from "../../src";
-import type { HookName } from "../../src/hooks";
+import type { HookName } from "../../src/hooks.ts";
+import { SQSConsumer } from "../../src/index.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue-hooks";
 
@@ -165,7 +165,6 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 		const messagePromise = new Promise<Message>((resolve) => {
 			consumer.addHook("onHandlerTimeout", async (message: Message) => {
 				resolve(message);
-				return message;
 			});
 		});
 		await consumer.start();
@@ -210,7 +209,6 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 							message,
 							error,
 						});
-						return message;
 					},
 				);
 			},
@@ -265,7 +263,6 @@ test("sqs-consumer hooks", { only: true }, async (t) => {
 						message,
 						error,
 					});
-					return message;
 				},
 			);
 		});

@@ -1,7 +1,7 @@
 import { EventEmitter, once } from "node:events";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
 import { test } from "tap";
-import { SQSConsumer } from "../../src/index";
+import { SQSConsumer } from "../../src/index.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:fake-queue";
 

@@ -5,17 +5,15 @@ import {
 	MiniSQSClient,
 	type SQSClientLike,
 } from "@fgiova/mini-sqs-client";
-// @ts-expect-error
 import { Unpromise } from "@watchable/unpromise";
-// @ts-expect-error
 import pMap from "p-map";
 import type { Pool } from "undici";
-import { handlerContext } from "./context";
-import { TimeoutError } from "./errors";
-import { type HookCallback, type HookName, Hooks } from "./hooks";
-import type { Logger } from "./logger";
+import { handlerContext } from "./context.ts";
+import { TimeoutError } from "./errors.ts";
+import { type HookCallback, type HookName, Hooks } from "./hooks.ts";
+import type { Logger } from "./logger.ts";
 
-export { getAbortSignal } from "./context";
+export { getAbortSignal } from "./context.ts";
 
 type HandlerOptions = {
 	deleteMessage?: boolean;

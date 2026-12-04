@@ -1,8 +1,9 @@
 /** biome-ignore-all lint/suspicious/noExplicitAny: ignore visibility for hooks */
 import { setTimeout } from "node:timers/promises";
+import type { Message } from "@fgiova/mini-sqs-client";
 import { test } from "tap";
-import { TimeoutError } from "../../src/errors";
-import { Hooks } from "../../src/hooks";
+import { TimeoutError } from "../../src/errors.ts";
+import { Hooks } from "../../src/hooks.ts";
 
 test("hooks class", async (t) => {
 	await t.test("addHook", async (t) => {
@@ -74,7 +75,7 @@ test("hooks class", async (t) => {
 			throw new Error("test");
 		};
 		hooks.addHook("onMessage", fn);
-		await t.rejects(hooks.runHook("onMessage"));
+		await t.rejects(hooks.runHook("onMessage", {} as Message));
 		t.equal(called, true);
 	});
 
@@ -92,7 +93,9 @@ test("hooks class", async (t) => {
 			throw new Error("test");
 		};
 		hooks.addHook("onError", fn);
-		await t.resolves(hooks.runHook("onError", true));
+		await t.resolves(
+			hooks.runHook("onError", "onMessage", {} as Message, new Error("test")),
+		);
 		t.equal(called, true);
 		t.equal(errorCalledMessage, "Error running hook onError: test");
 	});
@@ -156,7 +159,7 @@ test("hooks class", async (t) => {
 			throw new Error("sqsError test");
 		};
 		hooks.addHook("onSQSError", fn);
-		await t.resolves(hooks.runHook("onSQSError"));
+		await t.resolves(hooks.runHook("onSQSError", new Error("test")));
 		t.equal(errorCalledMessage, "Error running hook onSQSError: sqsError test");
 	});
 });

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { Socket } from "node:net";
 import path from "node:path";
 import dotEnv from "dotenv";
-import { teardown } from "tap";
+import tap from "tap";
 
 const defaultExport = () => {
 	dotEnv.config({
@@ -38,7 +38,7 @@ const defaultExport = () => {
 			console.log(error);
 		});
 
-		teardown(() => {
+		tap.teardown(() => {
 			socket.write("stop\r\n");
 			socket.destroy();
 			// force kill the process if it doesn't stop on its own

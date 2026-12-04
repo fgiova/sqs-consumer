@@ -1,6 +1,6 @@
 /** biome-ignore-all lint/complexity/noBannedTypes: Function required as generic */
 import type { Message } from "@fgiova/mini-sqs-client";
-import type { Logger } from "./logger";
+import type { Logger } from "./logger.ts";
 
 export type HookName =
 	| "onStart"

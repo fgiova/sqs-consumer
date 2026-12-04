@@ -1,10 +1,11 @@
-const { SQS } = require("@aws-sdk/client-sqs");
-const { GenericContainer, Wait } = require("testcontainers");
+import { SQS } from "@aws-sdk/client-sqs";
+import { GenericContainer, Wait } from "testcontainers";
 
 const startLocalStack = async () => {
 	const localStack = await new GenericContainer("localstack/localstack:4")
 		.withLabels({
-			"org.testcontainers.reaper-session-id": process.env.REAPER_SESSION_ID, // This is mandatory for the reaper to clean up the container
+			"org.testcontainers.reaper-session-id":
+				process.env.REAPER_SESSION_ID ?? "", // This is mandatory for the reaper to clean up the container
 		})
 		.withExposedPorts(4566)
 		.withEnvironment({
@@ -28,7 +29,7 @@ const startLocalStack = async () => {
 	};
 };
 
-const bootstrap = async (host, port) => {
+const bootstrap = async (host: string, port: number) => {
 	console.log(`Bootstrap SQS`);
 	const sqs = new SQS({
 		endpoint: `http://${host}:${port}`,
@@ -47,7 +48,4 @@ const bootstrap = async (host, port) => {
 	});
 };
 
-module.exports = {
-	startLocalStack,
-	bootstrap,
-};
+export { bootstrap, startLocalStack };

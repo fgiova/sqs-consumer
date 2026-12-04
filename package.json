@@ -19,11 +19,13 @@
 		"dist"
 	],
 	"scripts": {
+		"prepare": "tap build",
 		"clean": "rimraf dist",
 		"preBuild": "npm run clean",
 		"build": "esmBuilder",
 		"lint": "biome ci ./src ./test",
 		"fix": "biome check --write ./src ./test",
+		"typecheck": "tsc --noEmit -p tsconfig.test.json",
 		"test": "tap",
 		"test:debug": "tap --only --timeout=0",
 		"test:coverage": "tap --coverage-report=lcovonly --coverage-report=text",
@@ -49,36 +51,44 @@
 	"tap": {
 		"show-full-coverage": true,
 		"timeout": 120,
-		"before": "./test/scripts/executors/before.js",
-		"after": "./test/scripts/executors/teardown.js",
+		"files": [
+			"test/test/**/*.ts"
+		],
+		"plugin": [
+			"!@tapjs/typescript"
+		],
+		"node-arg": [
+			"--disable-warning=MODULE_TYPELESS_PACKAGE_JSON"
+		],
+		"before": "./test/scripts/executors/before.ts",
+		"after": "./test/scripts/executors/teardown.ts",
 		"exclude": [
 			"test/helpers/**/*",
 			"test/scripts/**/*"
 		]
 	},
 	"dependencies": {
-		"@fgiova/mini-sqs-client": "^5.3.0",
+		"@fgiova/mini-sqs-client": "^5.3.2",
 		"@watchable/unpromise": "^1.0.2",
 		"p-map": "^7.0.3"
 	},
 	"peerDependencies": {
-		"@fgiova/aws-signature": "^5.0.0"
+		"@fgiova/aws-signature": "^5.0.2"
 	},
 	"devDependencies": {
 		"@aws-sdk/client-sqs": "^3.758.0",
 		"@biomejs/biome": "2.3.15",
-		"@fgiova/cjs-esm-ts-builder": "^1.2.0",
+		"@fgiova/cjs-esm-ts-builder": "^2.0.1",
 		"@semantic-release/changelog": "^6.0.3",
 		"@semantic-release/git": "^10.0.1",
 		"@semantic-release/npm": "^13.1.4",
-		"@tsconfig/node22": "^22.0.5",
+		"@tsconfig/node22": "^22.0.7",
 		"@types/node": "^22.19.11",
 		"conventional-changelog-conventionalcommits": "^9.1.0",
 		"dotenv": "^17.2.4",
 		"semantic-release": "^25.0.3",
-		"tap": "^21.1.0",
+		"tap": "^21.8.1",
 		"testcontainers": "^11.11.0",
-		"ts-node": "^10.9.2",
-		"typescript": "^5.8.2"
+		"typescript": "^7.0.2"
 	}
 }

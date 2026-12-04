@@ -1,23 +1,17 @@
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import "../helpers/localtest";
+import "../helpers/localtest.ts";
 import { clearInterval } from "node:timers";
 import { setTimeout } from "node:timers/promises";
 import { Signer, SignerSingleton } from "@fgiova/aws-signature";
 import { type Message, MiniSQSClient } from "@fgiova/mini-sqs-client";
 import { FakeSQSClient } from "@fgiova/mini-sqs-client/testing";
-import { teardown, test } from "tap";
-import { SQSConsumer } from "../../src/index";
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import { backends } from "../helpers/backends";
-// biome-ignore lint/suspicious/noTsIgnore: is a Test file
-// @ts-ignore
-import { sqsPurge } from "../helpers/sqsMessage";
+import tap, { test } from "tap";
+import { SQSConsumer } from "../../src/index.ts";
+import { backends } from "../helpers/backends.ts";
+import { sqsPurge } from "../helpers/sqsMessage.ts";
 
 const queueARN = "arn:aws:sqs:eu-central-1:000000000000:test-queue";
 
-teardown(async () => {
+tap.teardown(async () => {
 	await SignerSingleton.getSigner().destroy();
 });
 
@@ -354,7 +348,11 @@ test("sqs-consumer class", { only: true }, async (t) => {
 					await sqs.sendMessage(queueARN, { MessageBody: "extend" });
 					let extendCalls = 0;
 					const originalExtend = sqs.changeMessageVisibilityBatch.bind(sqs);
-					sqs.changeMessageVisibilityBatch = async (arn, receipts, vt) => {
+					sqs.changeMessageVisibilityBatch = async (
+						arn: string,
+						receipts: string[],
+						vt: number,
+					) => {
 						extendCalls++;
 						return originalExtend(arn, receipts, vt);
 					};
@@ -430,13 +428,20 @@ test("sqs-consumer class", { only: true }, async (t) => {
 					const staleExtensions: string[] = [];
 					const originalDelete = sqs.deleteMessageBatch.bind(sqs);
 					const originalExtend = sqs.changeMessageVisibilityBatch.bind(sqs);
-					sqs.changeMessageVisibilityBatch = async (arn, receipts, vt) => {
+					sqs.changeMessageVisibilityBatch = async (
+						arn: string,
+						receipts: string[],
+						vt: number,
+					) => {
 						staleExtensions.push(...receipts.filter((r) => deleted.has(r)));
 						return originalExtend(arn, receipts, vt);
 					};
 					let handled = 0;
 					const bothHandled = new Promise<void>((resolve) => {
-						sqs.deleteMessageBatch = async (arn, receipts) => {
+						sqs.deleteMessageBatch = async (
+							arn: string,
+							receipts: string[],
+						) => {
 							for (const r of receipts) deleted.add(r);
 							const res = await originalDelete(arn, receipts);
 							if (++handled === 2) resolve();
