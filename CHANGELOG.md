@@ -1,3 +1,15 @@
+# [3.6.0](https://github.com/fgiova/sqs-consumer/compare/3.5.0...3.6.0) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** require aws-signature ^5.0.2 and migrate to TypeScript 7 ([5f1ca77](https://github.com/fgiova/sqs-consumer/commit/5f1ca77f3a8f3efa568df8a482c628ef6194a28b))
+
+
+### Features
+
+* accept any SQSClientLike and add an opt-in abort to stop() ([82a0f9c](https://github.com/fgiova/sqs-consumer/commit/82a0f9c0e1c2b2451dc9428db04198dea6bf31e2))
+
 # [3.5.0](https://github.com/fgiova/sqs-consumer/compare/3.4.0...3.5.0) (2026-11-06)
 
 
